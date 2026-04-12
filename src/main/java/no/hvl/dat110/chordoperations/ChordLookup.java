@@ -18,6 +18,8 @@ import no.hvl.dat110.rpc.interfaces.NodeInterface;
 import no.hvl.dat110.util.Hash;
 import no.hvl.dat110.util.Util;
 
+import static no.hvl.dat110.util.Util.checkInterval;
+
 /**
  * @author tdoy
  *
@@ -33,18 +35,25 @@ public class ChordLookup {
 	
 	public NodeInterface findSuccessor(BigInteger key) throws RemoteException {
 		// ask this node to find the successor of key
-		
+
 		// get the successor of the node
-		
+		NodeInterface s = node.getSuccessor();
 		// check that key is a member of the set {nodeid+1,...,succID} i.e. (nodeid+1 <= key <= succID) using the checkInterval
 		
 		// if logic returns true, then return the successor
-		
+		if (checkInterval(key, node.getNodeID(), s.getNodeID())) {
+			return s;
+		}
 		// if logic returns false; call findHighestPredecessor(key)
-		
-		// do highest_pred.findSuccessor(key) - This is a recursive call until logic returns true
-				
-		return null;					
+		else {
+			NodeInterface highest = findHighestPredecessor(key);
+			// do highest_pred.findSuccessor(key) - This is a recursive call until logic returns true
+			// KRITISK STOPP
+			if (highest.getNodeID().equals(node.getNodeID())) {
+				return s;
+			}
+			return highest.findSuccessor(key);
+		}
 	}
 	
 	/**
@@ -56,16 +65,22 @@ public class ChordLookup {
 	private NodeInterface findHighestPredecessor(BigInteger ID) throws RemoteException {
 		
 		// collect the entries in the finger table for this node
-		
+		List<NodeInterface> liste = node.getFingerTable();
 		// starting from the last entry, iterate over the finger table
-		
-		// for each finger, obtain a stub from the registry
-		
-		// check that finger is a member of the set {nodeID+1,...,ID-1} i.e. (nodeID+1 <= finger <= key-1) using the ComputeLogic
-		
-		// if logic returns true, then return the finger (means finger is the closest to key)
-		
-		return (NodeInterface) node;			
+		for (int i = liste.size() - 1; i >= 0; i--) {
+			// for each finger, obtain a stub from the registry
+			NodeInterface finger = liste.get(i);
+			// check that finger is a member of the set {nodeID+1,...,ID-1} i.e. (nodeID+1 <= finger <= key-1) using the ComputeLogic
+			boolean ok = checkInterval(finger.getNodeID(),
+					node.getNodeID(),
+					ID);
+
+			// if logic returns true, then return the finger
+			if (ok) {
+				return finger;
+			}
+		}
+		return (NodeInterface) node.getSuccessor();
 	}
 	
 	public void copyKeysFromSuccessor(NodeInterface succ) {
@@ -120,7 +135,7 @@ public class ChordLookup {
 			
 			// check that pred_new is between pred_old and this node, accept pred_new as the new predecessor
 			// check that ftsuccID is a member of the set {nodeID+1,...,ID-1}
-			boolean cond = Util.checkInterval(pred_newID, pred_oldID.add(BigInteger.ONE), nodeID.add(BigInteger.ONE));
+			boolean cond = checkInterval(pred_newID, pred_oldID.add(BigInteger.ONE), nodeID.add(BigInteger.ONE));
 			if(cond) {		
 				node.setPredecessor(pred_new);		// accept the new predecessor
 			}	

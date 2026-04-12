@@ -21,6 +21,8 @@ import java.util.Map;
 import no.hvl.dat110.middleware.Node;
 import no.hvl.dat110.rpc.interfaces.NodeInterface;
 
+import static no.hvl.dat110.util.Hash.addressSize;
+
 public class Util {
 	 
 	public static String activeIP = null;
@@ -44,8 +46,20 @@ public class Util {
 		// if id = 9, then (6 < 9 <= 2) = true
 		
 		// Task: given an identifier, id: check whether pred < id <= node
-		
-		return false;
+		BigInteger size = addressSize();
+		BigInteger node = upper;
+		boolean i = false;
+
+		if (lower.compareTo(upper) > 0 ) {
+			node = node.add(size);
+			if (id.compareTo(upper) <= 0) {
+				id = id.add(size);
+			}
+		}
+		if ((id.compareTo(lower) >= 0) && (id.compareTo(node) <= 0)) {
+			i = true;
+		}
+		return i;
 
 	}
 	
